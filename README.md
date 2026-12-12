@@ -55,4 +55,8 @@ task build-all         # build and unit-test all 18 versions
 task ci MC=26.4        # include in-game tests
 ```
 
+## Credits
+
+Litemini was inspired by [Litematica](https://modrinth.com/mod/litematica), originally created by [masa](https://github.com/maruohon). Special thanks to [Sakura Ryoko](https://github.com/sakura-ryoko) and everyone who continues to develop and maintain Litematica.
+
 [LGPL-3.0-only](LICENSE)
