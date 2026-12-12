@@ -1,0 +1,8 @@
+{
+	"schemaVersion": 1,
+	"id": "litemini-smoke",
+	"version": "1.0.0",
+	"environment": "client",
+	"entrypoints": { "client": ["dev.litemini.test.SmokeTest"] },
+	"depends": { "litemini": "*" }
+}

@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "litemini",
+	"version": "${version}",
+	"name": "Litemini",
+	"description": "Schematics without the clutter: load, place, build and save .litematic files from one small menu.",
+	"authors": ["Niels"],
+	"license": "LGPL-3.0-only",
+	"icon": "assets/litemini/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.litemini.Litemini"]
+	},
+	"mixins": ["litemini.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.0",
+		"minecraft": "=${minecraft}",
+		"java": ">=${java}",
+		"fabric-api": "*"
+	}
+}

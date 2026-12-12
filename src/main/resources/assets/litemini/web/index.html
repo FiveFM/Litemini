@@ -1,0 +1,1504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Litemini — Materials</title>
+<link rel="icon" href="/icon/minecraft:bricks">
+<script>
+(() => {
+	const saved = localStorage.getItem("theme");
+	const theme = saved === "light" || saved === "dark"
+		? saved
+		: (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+	document.documentElement.dataset.theme = theme;
+})();
+</script>
+<style>
+	:root, :root[data-theme="dark"] {
+		color-scheme: dark;
+		--bg: #09090b;
+		--card: #111113;
+		--muted: #18181b;
+		--accent: #27272a;
+		--border: #27272a;
+		--border-hover: #3f3f46;
+		--check-border: #52525b;
+		--fg: #fafafa;
+		--fg-muted: #a1a1aa;
+		--fg-subtle: #92929c;
+		--primary: #fafafa;
+		--primary-fg: #18181b;
+		--ring: #d4d4d8;
+		--good: #34d399;
+		--good-fg: #052e16;
+		--good-bg: rgba(16, 185, 129, 0.1);
+		--good-border: rgba(16, 185, 129, 0.25);
+		--good-bar: rgba(52, 211, 153, 0.45);
+		--warn: #fbbf24;
+		--warn-text: #fde68a;
+		--warn-bg: rgba(245, 158, 11, 0.1);
+		--warn-border: rgba(245, 158, 11, 0.26);
+		--bad: #f87171;
+		--bad-text: #fecaca;
+		--bad-bg: rgba(239, 68, 68, 0.1);
+		--bad-border: rgba(239, 68, 68, 0.26);
+		--toolbar-bg: rgba(9, 9, 11, 0.88);
+		--table-head-bg: rgba(24, 24, 27, 0.55);
+		--row-hover: rgba(39, 39, 42, 0.42);
+		--slot-bg: #232326;
+		--slot-border: #303034;
+		--icon-shadow: none;
+		--tab-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+		--radius: 10px;
+		--radius-sm: 6px;
+	}
+
+	:root[data-theme="light"] {
+		color-scheme: light;
+		--bg: #fafafa;
+		--card: #ffffff;
+		--muted: #f4f4f5;
+		--accent: #e4e4e7;
+		--border: #e4e4e7;
+		--border-hover: #d4d4d8;
+		--check-border: #a1a1aa;
+		--fg: #09090b;
+		--fg-muted: #52525b;
+		--fg-subtle: #65656e;
+		--primary: #18181b;
+		--primary-fg: #fafafa;
+		--ring: #18181b;
+		--good: #047857;
+		--good-fg: #ffffff;
+		--good-bg: rgba(16, 185, 129, 0.1);
+		--good-border: rgba(16, 185, 129, 0.3);
+		--good-bar: rgba(16, 185, 129, 0.45);
+		--warn: #b45309;
+		--warn-text: #92400e;
+		--warn-bg: rgba(245, 158, 11, 0.1);
+		--warn-border: rgba(245, 158, 11, 0.32);
+		--bad: #dc2626;
+		--bad-text: #991b1b;
+		--bad-bg: rgba(239, 68, 68, 0.08);
+		--bad-border: rgba(239, 68, 68, 0.28);
+		--toolbar-bg: rgba(250, 250, 250, 0.9);
+		--table-head-bg: rgba(244, 244, 245, 0.72);
+		--row-hover: rgba(244, 244, 245, 0.75);
+		--slot-bg: #ededf0;
+		--slot-border: #dcdce0;
+		--icon-shadow: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
+		--tab-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+	}
+
+	* { box-sizing: border-box; }
+
+	html { background-color: var(--bg); }
+
+	body {
+		margin: 0;
+		background: var(--bg);
+		color: var(--fg);
+		font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+		font-variant-numeric: tabular-nums;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	main {
+		max-width: 980px;
+		margin: 0 auto;
+		padding: 28px 24px 72px;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+
+	[hidden] { display: none !important; }
+
+	/* Page header */
+	.page-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 18px;
+	}
+
+	.title-wrap { min-width: 0; }
+
+	.title-row {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: 24px;
+		line-height: 1.2;
+		font-weight: 600;
+		letter-spacing: -0.025em;
+		overflow-wrap: anywhere;
+	}
+
+	.subtitle {
+		margin: 4px 0 0;
+		font-size: 13.5px;
+		color: var(--fg-muted);
+	}
+
+	.icon-btn {
+		width: 34px;
+		height: 34px;
+		padding: 0;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--card);
+		color: var(--fg-muted);
+		cursor: pointer;
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		transition: background 0.15s, color 0.15s, border-color 0.15s;
+	}
+
+	.icon-btn:hover {
+		background: var(--muted);
+		color: var(--fg);
+		border-color: var(--border-hover);
+	}
+
+	.icon-btn svg { width: 16px; height: 16px; }
+	:root[data-theme="dark"] .icon-moon { display: none; }
+	:root[data-theme="light"] .icon-sun { display: none; }
+
+	.badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		height: 22px;
+		padding: 0 8px;
+		border-radius: 6px;
+		font-size: 12px;
+		font-weight: 500;
+		white-space: nowrap;
+		border: 1px solid var(--border);
+		background: var(--muted);
+		color: var(--fg-muted);
+	}
+
+	.badge-live {
+		background: var(--good-bg);
+		border-color: var(--good-border);
+		color: var(--good);
+	}
+
+	.badge-live::before,
+	.badge-offline::before {
+		content: "";
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: currentColor;
+	}
+
+	.badge-offline {
+		background: var(--bad-bg);
+		border-color: var(--bad-border);
+		color: var(--bad);
+	}
+
+	.badge-good {
+		background: var(--good-bg);
+		border-color: var(--good-border);
+		color: var(--good);
+	}
+
+	.badge-done {
+		background: transparent;
+		border-color: var(--border);
+		color: var(--fg-muted);
+	}
+
+	/* KPI cards */
+	.kpis {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 12px;
+		margin-bottom: 16px;
+	}
+
+	.kpi {
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		padding: 14px 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.kpi-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		font-size: 12.5px;
+		font-weight: 500;
+		color: var(--fg-muted);
+	}
+
+	.kpi-top svg {
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.kpi-progress-value {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 2px 8px;
+	}
+
+	#kpiProgress .track { margin: 6px 0; }
+
+	.kpi-value {
+		font-size: 22px;
+		line-height: 1.1;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		color: var(--fg);
+	}
+
+	.kpi-value.warn { color: var(--warn); }
+	.kpi-value.good { color: var(--good); }
+	.kpi-value.muted { color: var(--fg-subtle); }
+
+	.kpi-sub {
+		font-size: 12px;
+		color: var(--fg-subtle);
+	}
+
+	/* Two-layer monochrome + emerald progress bar */
+	.track {
+		position: relative;
+		height: 6px;
+		border-radius: 999px;
+		background: var(--accent);
+		overflow: hidden;
+	}
+
+	.fill-carry, .fill-placed {
+		position: absolute;
+		inset: 0 auto 0 0;
+		border-radius: 999px;
+		transition: width 0.25s ease;
+	}
+
+	.fill-carry { background: var(--good-bar); }
+	.fill-placed { background: var(--primary); }
+	.complete .fill-placed, .done .fill-placed { background: var(--good); }
+
+	/* Alert banner */
+	.alert {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 10px 14px;
+		margin-bottom: 16px;
+		border-radius: var(--radius);
+		border: 1px solid var(--warn-border);
+		background: var(--warn-bg);
+		color: var(--warn-text);
+		font-size: 13px;
+	}
+
+	.alert.offline {
+		border-color: var(--bad-border);
+		background: var(--bad-bg);
+		color: var(--bad-text);
+	}
+
+	.alert svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+	/* Sticky DataTable toolbar */
+	.toolbar-wrap {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		margin: 0 -24px 6px;
+		padding: 10px 24px;
+		background: var(--toolbar-bg);
+		backdrop-filter: blur(10px);
+		-webkit-backdrop-filter: blur(10px);
+		border-bottom: 1px solid transparent;
+		transition: border-color 0.15s;
+	}
+
+	.toolbar-wrap.stuck { border-bottom-color: var(--border); }
+
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.search-box {
+		position: relative;
+		flex: 1 1 220px;
+		min-width: 170px;
+	}
+
+	.search-icon {
+		position: absolute;
+		left: 10px;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 15px;
+		height: 15px;
+		color: var(--fg-subtle);
+		pointer-events: none;
+	}
+
+	#search {
+		width: 100%;
+		height: 36px;
+		padding: 0 30px 0 32px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--card);
+		color: var(--fg);
+		font: inherit;
+		font-size: 13.5px;
+		transition: border-color 0.15s, box-shadow 0.15s;
+	}
+
+	#search::placeholder { color: var(--fg-subtle); }
+	#search:hover { border-color: var(--border-hover); }
+	#search:focus {
+		border-color: var(--ring);
+		box-shadow: 0 0 0 1px var(--ring);
+		outline: none;
+	}
+	#search::-webkit-search-cancel-button { display: none; }
+
+	.search-clear, .search-kbd {
+		position: absolute;
+		right: 8px;
+		top: 50%;
+		transform: translateY(-50%);
+	}
+
+	.search-kbd {
+		padding: 1px 5px;
+		border-radius: 4px;
+		border: 1px solid var(--border);
+		background: var(--muted);
+		color: var(--fg-subtle);
+		font-size: 11px;
+		font-weight: 500;
+		pointer-events: none;
+	}
+
+	.search-clear {
+		width: 20px;
+		height: 20px;
+		padding: 0;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
+		color: var(--fg-muted);
+		cursor: pointer;
+		display: grid;
+		place-items: center;
+	}
+
+	.search-clear:hover { background: var(--accent); color: var(--fg); }
+
+	/* shadcn Tabs */
+	.tabs {
+		display: inline-flex;
+		align-items: center;
+		height: 36px;
+		padding: 3px;
+		gap: 2px;
+		border-radius: var(--radius);
+		background: var(--muted);
+		border: 1px solid var(--border);
+	}
+
+	.tab-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		height: 28px;
+		padding: 0 10px;
+		border: 1px solid transparent;
+		border-radius: 5px;
+		background: transparent;
+		color: var(--fg-muted);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 500;
+		cursor: pointer;
+		white-space: nowrap;
+		transition: color 0.15s, background 0.15s, border-color 0.15s;
+	}
+
+	.tab-btn:hover { color: var(--fg); }
+
+	.tab-btn[aria-pressed="true"] {
+		background: var(--card);
+		color: var(--fg);
+		border-color: var(--border);
+		box-shadow: var(--tab-shadow);
+	}
+
+	.tab-count {
+		padding: 0 5px;
+		border-radius: 4px;
+		background: var(--accent);
+		color: var(--fg-muted);
+		font-size: 11px;
+		line-height: 16px;
+		font-weight: 500;
+	}
+
+	.tab-btn[aria-pressed="true"] .tab-count {
+		color: var(--fg);
+	}
+
+	.select-wrap {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+	}
+
+	#sort {
+		appearance: none;
+		-webkit-appearance: none;
+		height: 36px;
+		padding: 0 30px 0 12px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--card);
+		color: var(--fg);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 500;
+		cursor: pointer;
+		transition: border-color 0.15s, background 0.15s;
+	}
+
+	#sort:hover { background: var(--muted); border-color: var(--border-hover); }
+	#sort option { background: var(--card); color: var(--fg); }
+
+	.select-arrow {
+		position: absolute;
+		right: 9px;
+		width: 14px;
+		height: 14px;
+		color: var(--fg-muted);
+		pointer-events: none;
+	}
+
+	.view-toggle .tab-btn { padding: 0 8px; }
+
+	/* shadcn DataTable */
+	.table-card {
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		overflow: hidden;
+	}
+
+	.table-head, .row {
+		display: grid;
+		grid-template-columns: 20px minmax(0, 1.3fr) minmax(210px, 1fr) 150px;
+		gap: 14px;
+		align-items: center;
+		padding: 0 16px;
+	}
+
+	.table-head {
+		height: 38px;
+		font-size: 12.5px;
+		font-weight: 500;
+		color: var(--fg-muted);
+		border-bottom: 1px solid var(--border);
+		background: var(--table-head-bg);
+	}
+
+	.table-head span:last-child { text-align: right; }
+	.grid-mode .table-head { display: none; }
+
+	ul.items {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	ul.items li + li {
+		border-top: 1px solid var(--border);
+	}
+
+	.row {
+		padding-block: 10px;
+		cursor: pointer;
+		transition: background 0.12s;
+	}
+
+	.row:hover { background: var(--row-hover); }
+	.done .row { cursor: default; }
+
+	/* shadcn Checkbox */
+	.check {
+		appearance: none;
+		-webkit-appearance: none;
+		width: 16px;
+		height: 16px;
+		margin: 0;
+		border-radius: 4px;
+		border: 1px solid var(--check-border);
+		background: transparent;
+		cursor: pointer;
+		display: grid;
+		place-items: center;
+		transition: background 0.12s, border-color 0.12s;
+	}
+
+	.check:hover:not(:disabled) { border-color: var(--fg); }
+
+	.check:checked {
+		background: var(--primary);
+		border-color: var(--primary);
+	}
+
+	.check:checked::after {
+		content: "";
+		width: 9px;
+		height: 5px;
+		border-left: 1.8px solid var(--primary-fg);
+		border-bottom: 1.8px solid var(--primary-fg);
+		transform: rotate(-45deg) translate(0.5px, -0.5px);
+	}
+
+	.done .check:checked {
+		background: var(--good);
+		border-color: var(--good);
+		cursor: default;
+	}
+
+	.done .check:checked::after { border-color: var(--good-fg); }
+
+	/* Item cell */
+	.item-cell {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-width: 0;
+	}
+
+	.slot {
+		width: 38px;
+		height: 38px;
+		border-radius: var(--radius-sm);
+		background: var(--slot-bg);
+		border: 1px solid var(--slot-border);
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+	}
+
+	.slot img {
+		width: 28px;
+		height: 28px;
+		display: block;
+		filter: var(--icon-shadow);
+	}
+
+	.info { min-width: 0; }
+
+	.name-line {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px 8px;
+	}
+
+	.name {
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--fg);
+		overflow-wrap: anywhere;
+	}
+
+	.carry-badge {
+		display: inline-flex;
+		align-items: center;
+		min-height: 20px;
+		padding: 0 6px;
+		border-radius: 5px;
+		font-size: 11.5px;
+		font-weight: 500;
+		background: var(--good-bg);
+		color: var(--good);
+		border: 1px solid var(--good-border);
+	}
+
+	.mobile-sub {
+		display: none;
+		margin-top: 2px;
+		font-size: 12px;
+		color: var(--fg-subtle);
+	}
+
+	/* Progress column */
+	.prog-cell {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.prog-cell .track {
+		flex: 1;
+		height: 5px;
+	}
+
+	.prog-text {
+		font-size: 12.5px;
+		color: var(--fg-muted);
+		white-space: nowrap;
+		min-width: 72px;
+		text-align: right;
+	}
+
+	/* Quantity column */
+	.need {
+		text-align: right;
+		flex-shrink: 0;
+	}
+
+	.count {
+		display: block;
+		font-size: 15px;
+		line-height: 1.2;
+		font-weight: 600;
+		color: var(--fg);
+	}
+
+	.stacks {
+		display: block;
+		margin-top: 1px;
+		font-size: 12px;
+		color: var(--fg-subtle);
+		text-wrap: balance;
+	}
+
+	.gather-label { display: none; }
+
+	.ticked .name {
+		text-decoration: line-through;
+		color: var(--fg-subtle);
+	}
+
+	.ticked .slot { opacity: 0.5; }
+	.ticked .count, .ticked .stacks, .ticked .prog-text { opacity: 0.55; }
+	.done .name { color: var(--fg-muted); }
+	.done .slot { opacity: 0.72; }
+
+	/* Grid mode */
+	.grid-mode .table-card {
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		overflow: visible;
+	}
+
+	.grid-mode ul.items {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+		gap: 10px;
+	}
+
+	.grid-mode ul.items li {
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		overflow: hidden;
+		transition: border-color 0.15s;
+	}
+
+	.grid-mode ul.items li + li { border-top: 1px solid var(--border); }
+	.grid-mode ul.items li:hover { border-color: var(--border-hover); }
+
+	.grid-mode .row {
+		height: 100%;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: 1fr auto auto;
+		align-items: start;
+		gap: 10px 10px;
+		padding: 12px 14px 0;
+	}
+
+	.grid-mode .item-cell {
+		grid-column: 1;
+		grid-row: 1;
+		align-items: flex-start;
+	}
+
+	.grid-mode .check {
+		grid-column: 2;
+		grid-row: 1;
+		margin-top: 2px;
+	}
+
+	.grid-mode .mobile-sub { display: block; }
+	.grid-mode .prog-cell { display: none; }
+
+	.grid-mode .need {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 9px 0 2px;
+		border-top: 1px solid var(--border);
+	}
+
+	.grid-mode .count { white-space: nowrap; }
+	.grid-mode .gather-label {
+		display: inline;
+		color: var(--fg-muted);
+		font-size: 12px;
+		font-weight: 400;
+	}
+
+	.grid-bar { display: none; }
+	.grid-mode .grid-bar {
+		display: block;
+		grid-column: 1 / -1;
+		grid-row: 3;
+		margin: 0 -14px;
+		height: 3px;
+		border-radius: 0;
+		background: var(--muted);
+	}
+	.grid-mode .grid-bar .fill-carry,
+	.grid-mode .grid-bar .fill-placed { border-radius: 0; }
+
+	/* Collapsible section */
+	.section-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin: 22px 0 10px;
+	}
+
+	.collapse-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 8px;
+		margin-left: -8px;
+		border: 0;
+		border-radius: var(--radius-sm);
+		background: transparent;
+		color: var(--fg-muted);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 500;
+		cursor: pointer;
+	}
+
+	.collapse-btn:hover { background: var(--muted); color: var(--fg); }
+
+	.collapse-btn svg {
+		width: 14px;
+		height: 14px;
+		transition: transform 0.15s;
+	}
+
+	.collapse-btn[aria-expanded="false"] svg { transform: rotate(-90deg); }
+
+	.btn-outline {
+		display: inline-flex;
+		align-items: center;
+		height: 28px;
+		padding: 0 10px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--card);
+		color: var(--fg-muted);
+		font: inherit;
+		font-size: 12.5px;
+		font-weight: 500;
+		cursor: pointer;
+		transition: background 0.15s, color 0.15s, border-color 0.15s;
+	}
+
+	.btn-outline:hover { background: var(--muted); color: var(--fg); border-color: var(--border-hover); }
+
+	/* Empty & no-match states */
+	.state-card {
+		margin-top: 20px;
+		padding: 52px 24px;
+		text-align: center;
+		background: var(--card);
+		border: 1px dashed var(--border);
+		border-radius: var(--radius);
+		color: var(--fg-muted);
+	}
+
+	.state-icon {
+		width: 40px;
+		height: 40px;
+		margin: 0 auto 12px;
+		border-radius: var(--radius);
+		background: var(--muted);
+		border: 1px solid var(--border);
+		color: var(--fg-muted);
+		display: grid;
+		place-items: center;
+	}
+
+	.state-card strong {
+		display: block;
+		margin-bottom: 4px;
+		font-size: 15px;
+		font-weight: 600;
+		color: var(--fg);
+	}
+
+	.state-card p { margin: 0; font-size: 13.5px; }
+	.state-card .btn-outline { margin-top: 14px; height: 32px; padding: 0 14px; color: var(--fg); }
+
+	@media (max-width: 860px) {
+		.toolbar {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto auto;
+		}
+		.search-box { min-width: 0; }
+		.select-wrap { grid-area: 1 / 2 / 2 / 4; }
+		.tabs:not(.view-toggle) { grid-column: span 2; justify-self: start; }
+		.view-toggle { grid-column: 3; }
+	}
+
+	@media (max-width: 780px) {
+		.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.table-head .col-prog { display: none; }
+		.table-head, .row {
+			grid-template-columns: 16px minmax(0, 1fr) minmax(0, 30%);
+			gap: 10px;
+			padding-inline: 14px;
+		}
+		.prog-cell { display: none; }
+		.mobile-sub { display: block; }
+	}
+
+	@media (max-width: 520px) {
+		main { padding: 18px 14px 56px; }
+		.toolbar-wrap { margin: 0 -14px 6px; padding: 8px 14px; }
+		.tab-btn { gap: 4px; padding: 0 6px; }
+		.tab-count { padding: 0 3px; }
+		.item-cell { gap: 8px; }
+		.badge-good { height: auto; white-space: normal; text-align: center; }
+		h1 { font-size: 20px; }
+		.kpis { gap: 8px; }
+		.kpi { padding: 10px 12px; gap: 5px; }
+		.kpi-value { font-size: 19px; }
+	}
+
+	@media (max-width: 360px) {
+		.tab-count, .search-kbd { display: none; }
+		#search { padding-left: 10px; }
+		.search-icon { display: none; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*, *::before, *::after { transition: none !important; }
+	}
+</style>
+</head>
+<body>
+<main id="app">
+	<header class="page-head">
+		<div class="title-wrap">
+			<div class="title-row">
+				<h1 id="name">Materials</h1>
+				<span id="status" class="badge badge-live" hidden>Live</span>
+			</div>
+			<p id="subtitle" class="subtitle" role="status" hidden></p>
+		</div>
+		<button type="button" id="themeToggle" class="icon-btn" title="Switch theme" aria-label="Switch theme">
+			<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+				<circle cx="12" cy="12" r="4"/>
+				<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+			</svg>
+			<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+			</svg>
+		</button>
+	</header>
+
+	<div id="head" hidden>
+		<section class="kpis" aria-label="Build summary">
+			<div id="kpiProgress" class="kpi">
+				<div class="kpi-top">
+					<span>Placed</span>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M21 12a9 9 0 1 1-9-9m4 1 1 .5m3 3 .5 1M8 12l3 3 5-6"/>
+					</svg>
+				</div>
+				<div class="kpi-progress-value">
+					<span id="percent" class="kpi-value">0%</span>
+					<span id="kpiRatio" class="kpi-sub"></span>
+				</div>
+				<div class="track" aria-hidden="true">
+					<div id="progressCarry" class="fill-carry"></div>
+					<div id="progressPlaced" class="fill-placed"></div>
+				</div>
+			</div>
+			<div class="kpi">
+				<div class="kpi-top">
+					<span>To gather</span>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/>
+					</svg>
+				</div>
+				<div id="kpiGather" class="kpi-value">0</div>
+				<div id="kpiGatherSub" class="kpi-sub"></div>
+			</div>
+			<div class="kpi">
+				<div class="kpi-top">
+					<span>Carrying</span>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<rect x="4" y="5" width="16" height="17" rx="4"/>
+						<path d="M9 5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6m-6-12h4"/>
+					</svg>
+				</div>
+				<div id="kpiCarry" class="kpi-value">0</div>
+				<div id="kpiCarrySub" class="kpi-sub"></div>
+			</div>
+			<div class="kpi">
+				<div class="kpi-top">
+					<span>Misplaced</span>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 9v4m0 4h.01"/>
+					</svg>
+				</div>
+				<div id="kpiWrong" class="kpi-value">0</div>
+				<div id="kpiWrongSub" class="kpi-sub"></div>
+			</div>
+		</section>
+
+		<div id="notice" class="alert" hidden>
+			<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+				<path d="M10 3.2L17.5 16.5H2.5L10 3.2z" stroke-linejoin="round"/>
+				<path d="M10 8v3.8M10 14.3h.01" stroke-linecap="round"/>
+			</svg>
+			<span id="noticeText"></span>
+		</div>
+	</div>
+
+	<div id="toolbarWrap" class="toolbar-wrap" hidden>
+		<div class="toolbar">
+			<div class="search-box">
+				<svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+					<circle cx="9" cy="9" r="5.5"/>
+					<path d="M13.2 13.2L17 17" stroke-linecap="round"/>
+				</svg>
+				<input type="search" id="search" placeholder="Filter materials..." aria-label="Filter materials">
+				<span id="searchKbd" class="search-kbd" aria-hidden="true">/</span>
+				<button type="button" id="searchClear" class="search-clear" aria-label="Clear search" hidden>
+					<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+						<path d="M4.5 4.5l7 7m0-7l-7 7" stroke-linecap="round"/>
+					</svg>
+				</button>
+			</div>
+
+			<div class="tabs" role="group" aria-label="Filter status">
+				<button type="button" class="tab-btn" data-filter="all" aria-pressed="true">All <span class="tab-count" id="countAll"></span></button>
+				<button type="button" class="tab-btn" data-filter="gather" aria-pressed="false">To gather <span class="tab-count" id="countGather"></span></button>
+				<button type="button" class="tab-btn" data-filter="done" aria-pressed="false">Done <span class="tab-count" id="countDone"></span></button>
+			</div>
+
+			<div class="select-wrap">
+				<select id="sort" aria-label="Sort by">
+					<option value="need">Most to gather</option>
+					<option value="missing">Most remaining</option>
+					<option value="total">Largest total</option>
+					<option value="name">Name (A–Z)</option>
+				</select>
+				<svg class="select-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+					<path d="M5 6.2L8 3.2l3 3M5 9.8l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/>
+				</svg>
+			</div>
+
+			<div class="tabs view-toggle" role="group" aria-label="Layout">
+				<button type="button" class="tab-btn" data-view="list" aria-pressed="true" title="Table view" aria-label="Table view">
+					<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+						<path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke-linecap="round"/>
+					</svg>
+				</button>
+				<button type="button" class="tab-btn" data-view="grid" aria-pressed="false" title="Grid view" aria-label="Grid view">
+					<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+						<rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/>
+						<rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/>
+						<rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/>
+						<rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/>
+					</svg>
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<div id="todoPanel" class="table-card" hidden>
+		<div class="table-head">
+			<span></span>
+			<span>Item</span>
+			<span class="col-prog">Progress</span>
+			<span id="todoColLabel">To gather</span>
+		</div>
+		<ul id="todo" class="items"></ul>
+	</div>
+
+	<section id="finished" hidden>
+		<div class="section-head">
+			<button type="button" id="toggleDone" class="collapse-btn" aria-expanded="true">
+				<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+					<path d="M4.5 6.5L8 10l3.5-3.5" stroke-linecap="round" stroke-linejoin="round"/>
+				</svg>
+				<span id="finishedTitle"></span>
+			</button>
+			<button type="button" id="clearTicks" class="btn-outline" hidden>Uncheck all</button>
+		</div>
+		<div id="donePanel" class="table-card">
+			<ul id="done" class="items"></ul>
+		</div>
+	</section>
+
+	<div id="noMatch" class="state-card" hidden>
+		<div class="state-icon" aria-hidden="true">
+			<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+				<circle cx="9" cy="9" r="5.5"/>
+				<path d="M13.2 13.2L17 17" stroke-linecap="round"/>
+			</svg>
+		</div>
+		<strong>No matching items</strong>
+		<p id="noMatchHint"></p>
+		<button type="button" id="resetFilters" class="btn-outline">Reset filters</button>
+	</div>
+
+	<div id="empty" class="state-card">
+		<div class="state-icon" aria-hidden="true">
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+				<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" stroke-linejoin="round"/>
+				<path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" stroke-linejoin="round"/>
+			</svg>
+		</div>
+		<strong id="emptyTitle">Loading materials…</strong>
+		<p id="emptyDesc">Connecting to Litemini in Minecraft.</p>
+	</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const number = new Intl.NumberFormat();
+let list = null, shown = "", connected = true;
+
+function syncThemeLabel() {
+	const dark = document.documentElement.dataset.theme !== "light";
+	const label = dark ? "Switch to light mode" : "Switch to dark mode";
+	$("themeToggle").title = label;
+	$("themeToggle").setAttribute("aria-label", label);
+}
+
+$("themeToggle").onclick = () => {
+	const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+	document.documentElement.dataset.theme = next;
+	localStorage.setItem("theme", next);
+	syncThemeLabel();
+};
+
+window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", event => {
+	if (!localStorage.getItem("theme")) {
+		document.documentElement.dataset.theme = event.matches ? "light" : "dark";
+		syncThemeLabel();
+	}
+});
+
+syncThemeLabel();
+
+const sort = $("sort");
+const search = $("search");
+const savedSort = localStorage.getItem("sort");
+if (savedSort && [...sort.options].some(o => o.value === savedSort)) sort.value = savedSort;
+
+let filter = localStorage.getItem("filter") || "all";
+if (!["all", "gather", "done"].includes(filter)) filter = "all";
+
+let view = localStorage.getItem("view") === "grid" ? "grid" : "list";
+let doneCollapsed = localStorage.getItem("doneCollapsed") === "1";
+
+function applyView() {
+	$("app").classList.toggle("grid-mode", view === "grid");
+	document.querySelectorAll("[data-view]").forEach(btn => {
+		btn.setAttribute("aria-pressed", String(btn.dataset.view === view));
+	});
+}
+
+function applyFilterButtons() {
+	document.querySelectorAll("[data-filter]").forEach(btn => {
+		btn.setAttribute("aria-pressed", String(btn.dataset.filter === filter));
+	});
+}
+
+sort.onchange = () => { localStorage.setItem("sort", sort.value); render(); };
+
+function syncSearchUi() {
+	const hasText = search.value.length > 0;
+	$("searchClear").hidden = !hasText;
+	$("searchKbd").hidden = hasText || document.activeElement === search;
+}
+
+search.oninput = () => { syncSearchUi(); render(); };
+search.onfocus = syncSearchUi;
+search.onblur = syncSearchUi;
+$("searchClear").onclick = () => { search.value = ""; syncSearchUi(); render(); search.focus(); };
+
+document.querySelectorAll("[data-filter]").forEach(btn => {
+	btn.onclick = () => {
+		filter = btn.dataset.filter;
+		localStorage.setItem("filter", filter);
+		applyFilterButtons();
+		render();
+	};
+});
+
+document.querySelectorAll("[data-view]").forEach(btn => {
+	btn.onclick = () => {
+		view = btn.dataset.view;
+		localStorage.setItem("view", view);
+		applyView();
+	};
+});
+
+$("toggleDone").onclick = () => {
+	doneCollapsed = !doneCollapsed;
+	localStorage.setItem("doneCollapsed", doneCollapsed ? "1" : "0");
+	$("toggleDone").setAttribute("aria-expanded", String(!doneCollapsed));
+	$("donePanel").hidden = doneCollapsed;
+};
+
+$("clearTicks").onclick = () => {
+	if (!list) return;
+	localStorage.removeItem(ticksKey());
+	render();
+};
+
+$("resetFilters").onclick = () => {
+	search.value = "";
+	filter = "all";
+	localStorage.setItem("filter", filter);
+	applyFilterButtons();
+	syncSearchUi();
+	render();
+};
+
+document.addEventListener("keydown", event => {
+	if (event.key === "/" && document.activeElement !== search && !event.ctrlKey && !event.metaKey && !event.altKey) {
+		if (!list?.rows?.length) return;
+		event.preventDefault();
+		search.focus();
+		search.select();
+	} else if (event.key === "Escape" && document.activeElement === search) {
+		if (search.value) {
+			search.value = "";
+			syncSearchUi();
+			render();
+		} else {
+			search.blur();
+		}
+	}
+});
+
+window.addEventListener("scroll", () => {
+	$("toolbarWrap").classList.toggle("stuck", window.scrollY > 150);
+}, { passive: true });
+
+applyView();
+applyFilterButtons();
+syncSearchUi();
+
+const ticksKey = () => "ticked:" + list.name;
+const ticks = () => {
+	try { return new Set(JSON.parse(localStorage.getItem(ticksKey()) ?? "[]")); }
+	catch { return new Set(); }
+};
+
+function tick(id, on) {
+	const all = ticks();
+	on ? all.add(id) : all.delete(id);
+	localStorage.setItem(ticksKey(), JSON.stringify([...all]));
+	render();
+}
+
+function inStacks(count, stack) {
+	if (stack <= 1 || count < stack) return "";
+	const parts = [], shulker = stack * 27;
+	const boxes = Math.floor(count / shulker);
+	const stacks = Math.floor((count % shulker) / stack);
+	const rest = count % stack;
+	if (boxes) parts.push(boxes + (boxes === 1 ? " shulker" : " shulkers"));
+	if (stacks) parts.push(stacks + (stacks === 1 ? " stack" : " stacks"));
+	if (rest) parts.push(rest);
+	return parts.join(" + ");
+}
+
+function element(tag, className, text) {
+	const node = document.createElement(tag);
+	if (className) node.className = className;
+	if (text !== undefined) node.textContent = text;
+	return node;
+}
+
+function progressBar(placedShare, carryShare) {
+	const track = element("div", "track");
+	track.setAttribute("aria-hidden", "true");
+	const carry = element("div", "fill-carry");
+	carry.style.width = Math.min(100, (placedShare + carryShare) * 100) + "%";
+	const placed = element("div", "fill-placed");
+	placed.style.width = Math.min(100, placedShare * 100) + "%";
+	track.append(carry, placed);
+	return track;
+}
+
+function row(item, ticked) {
+	const state = item.missing === 0 ? "done" : ticked ? "ticked" : item.gather === 0 ? "enough" : "";
+	const li = element("li", state);
+	const label = element("label", "row");
+
+	const box = element("input", "check");
+	box.type = "checkbox";
+	box.id = "item:" + item.id;
+	box.checked = ticked || item.missing === 0;
+	box.disabled = item.missing === 0;
+	box.onchange = () => tick(item.id, box.checked);
+
+	const slot = element("div", "slot");
+	const icon = element("img");
+	icon.src = "/icon/" + item.id + "?" + list.icons;
+	icon.alt = "";
+	icon.loading = "lazy";
+	slot.append(icon);
+
+	const placedClamped = Math.min(item.placed, item.total);
+	const placedShare = item.total > 0 ? placedClamped / item.total : 1;
+	const carryShare = item.total > 0 ? Math.min(item.have, item.missing) / item.total : 0;
+
+	const itemCell = element("div", "item-cell");
+	const info = element("div", "info");
+	const nameLine = element("div", "name-line");
+	nameLine.append(element("span", "name", item.name));
+	if (item.have > 0 && item.missing > 0) {
+		nameLine.append(element("span", "carry-badge", "Carrying " + number.format(item.have)));
+	}
+	const ratioText = number.format(placedClamped) + " / " + number.format(item.total);
+	info.append(nameLine, element("div", "mobile-sub", ratioText + " placed"));
+	itemCell.append(slot, info);
+
+	const progCell = element("div", "prog-cell");
+	progCell.append(progressBar(placedShare, carryShare), element("span", "prog-text", ratioText));
+
+	const need = element("div", "need");
+	if (item.missing === 0) {
+		need.append(element("span", "badge badge-done", "Placed"));
+	} else if (item.gather === 0) {
+		need.append(element("span", "badge badge-good", "Have enough"));
+	} else {
+		const count = element("span", "count", number.format(item.gather));
+		count.append(element("span", "gather-label", " to gather"));
+		need.append(count);
+		const stacksText = inStacks(item.gather, item.stack);
+		if (stacksText) need.append(element("span", "stacks", stacksText));
+	}
+
+	const gridBar = progressBar(placedShare, carryShare);
+	gridBar.classList.add("grid-bar");
+
+	label.append(box, itemCell, progCell, need, gridBar);
+	li.append(label);
+	return li;
+}
+
+function render() {
+	const has = Boolean(list?.rows?.length);
+	$("head").hidden = !has;
+	$("toolbarWrap").hidden = !has;
+	$("empty").hidden = has;
+	$("status").hidden = !has;
+	$("subtitle").hidden = !has;
+	if (!has) {
+		$("name").textContent = "Materials";
+		$("todoPanel").hidden = true;
+		$("finished").hidden = true;
+		$("noMatch").hidden = true;
+		$("emptyTitle").textContent = connected ? "No schematic loaded" : "Minecraft isn't answering";
+		$("emptyDesc").textContent = connected
+			? "Load a schematic in Minecraft and its materials will appear here."
+			: "Open the list again from the Materials tab in Minecraft.";
+		document.title = "Litemini — Materials";
+		return;
+	}
+
+	const rows = list.rows.map(item => {
+		const missing = Math.max(0, item.total - item.placed);
+		return { ...item, missing, gather: Math.max(0, missing - item.have) };
+	});
+
+	const total = rows.reduce((sum, item) => sum + item.total, 0);
+	const placed = rows.reduce((sum, item) => sum + Math.min(item.placed, item.total), 0);
+	const carriedUseful = rows.reduce((sum, item) => sum + Math.min(item.have, item.missing), 0);
+	const toGatherTotal = rows.reduce((sum, item) => sum + item.gather, 0);
+	const readyTypes = rows.filter(item => item.missing > 0 && item.gather === 0).length;
+	const gatherTypes = rows.filter(item => item.gather > 0).length;
+	const pctNum = total > 0 ? Math.floor((placed / total) * 100) : 100;
+	const percent = pctNum + "%";
+	const allPlaced = placed >= total && total > 0;
+
+	$("name").textContent = list.name;
+	$("subtitle").textContent = number.format(total - placed) + " blocks remaining across " + rows.length + (rows.length === 1 ? " material" : " materials");
+	document.title = percent + " · " + list.name;
+
+	const status = $("status");
+	status.textContent = connected ? "Live" : "Offline";
+	status.className = "badge " + (connected ? "badge-live" : "badge-offline");
+
+	$("percent").textContent = percent;
+	$("percent").className = "kpi-value" + (allPlaced ? " good" : "");
+	$("kpiProgress").classList.toggle("complete", allPlaced);
+	$("kpiRatio").textContent = number.format(placed) + " / " + number.format(total);
+	$("progressPlaced").style.width = (total > 0 ? (placed / total) * 100 : 100) + "%";
+	$("progressCarry").style.width = (total > 0 ? Math.min(100, ((placed + carriedUseful) / total) * 100) : 100) + "%";
+
+	$("kpiGather").textContent = number.format(toGatherTotal);
+	$("kpiGather").className = "kpi-value" + (toGatherTotal === 0 ? " good" : "");
+	$("kpiGatherSub").textContent = gatherTypes === 0
+		? "Everything ready"
+		: gatherTypes + (gatherTypes === 1 ? " material needed" : " materials needed");
+
+	$("kpiCarry").textContent = number.format(carriedUseful);
+	$("kpiCarry").className = "kpi-value" + (carriedUseful > 0 ? " good" : " muted");
+	$("kpiCarrySub").textContent = readyTypes > 0
+		? readyTypes + (readyTypes === 1 ? " material ready" : " materials ready")
+		: carriedUseful > 0 ? "In inventory" : "None in inventory";
+
+	const wrong = list.wrong || 0;
+	$("kpiWrong").textContent = number.format(wrong);
+	$("kpiWrong").className = "kpi-value" + (wrong > 0 ? " warn" : " muted");
+	$("kpiWrongSub").textContent = wrong > 0 ? "Wrong block or state" : "No misplaced blocks";
+
+	const notice = $("notice");
+	if (!connected) {
+		notice.hidden = false;
+		notice.className = "alert offline";
+		$("noticeText").textContent = "Disconnected from Minecraft. Showing the last known material list.";
+	} else if (!list.complete) {
+		notice.hidden = false;
+		notice.className = "alert";
+		$("noticeText").textContent = "Parts outside loaded chunks are counted as missing until you move closer.";
+	} else {
+		notice.hidden = true;
+	}
+
+	const ticked = ticks();
+	const isDone = item => item.missing === 0 || ticked.has(item.id);
+
+	const gatherCount = rows.filter(item => item.gather > 0 && !ticked.has(item.id)).length;
+	const doneCount = rows.filter(isDone).length;
+	$("countAll").textContent = rows.length;
+	$("countGather").textContent = gatherCount;
+	$("countDone").textContent = doneCount;
+
+	const query = search.value.trim().toLowerCase();
+	const orders = {
+		need: (a, b) => b.gather - a.gather || b.missing - a.missing,
+		missing: (a, b) => b.missing - a.missing,
+		total: (a, b) => b.total - a.total,
+		name: () => 0
+	};
+
+	const matching = rows
+		.filter(item => !query || item.name.toLowerCase().includes(query) || item.id.toLowerCase().includes(query))
+		.sort((a, b) => orders[sort.value](a, b) || a.name.localeCompare(b.name));
+
+	const focused = document.activeElement?.id;
+
+	let primary = [];
+	let secondary = [];
+
+	if (filter === "gather") {
+		primary = matching.filter(item => item.gather > 0 && !ticked.has(item.id));
+	} else if (filter === "done") {
+		primary = matching.filter(isDone);
+	} else {
+		primary = matching.filter(item => !isDone(item));
+		secondary = matching.filter(isDone);
+	}
+
+	$("todoColLabel").textContent = filter === "done" ? "Status" : "To gather";
+	$("todo").replaceChildren(...primary.map(item => row(item, ticked.has(item.id))));
+	$("todoPanel").hidden = primary.length === 0;
+
+	$("done").replaceChildren(...secondary.map(item => row(item, ticked.has(item.id))));
+	$("finished").hidden = secondary.length === 0;
+	$("finishedTitle").textContent = "Completed & checked (" + secondary.length + ")";
+	$("toggleDone").setAttribute("aria-expanded", String(!doneCollapsed));
+	$("donePanel").hidden = doneCollapsed;
+	const activeTicked = rows.filter(item => item.missing > 0 && ticked.has(item.id)).length;
+	$("clearTicks").hidden = activeTicked === 0;
+
+	const noneShown = primary.length === 0 && secondary.length === 0;
+	$("noMatch").hidden = !noneShown;
+	if (noneShown) {
+		$("noMatchHint").textContent = query
+			? 'Nothing matches "' + search.value.trim() + '" in this filter.'
+			: filter === "gather" ? "You have everything you need to finish this build."
+			: "No items are completed or checked off yet.";
+	}
+
+	if (focused) $(focused)?.focus({ preventScroll: true });
+}
+
+async function refresh() {
+	let text = shown, reachable = true;
+	try {
+		const res = await fetch("/materials");
+		if (!res.ok) throw new Error(res.status);
+		text = await res.text();
+	} catch {
+		reachable = false;
+	}
+	if (text !== shown || reachable !== connected || !list) {
+		shown = text;
+		connected = reachable;
+		if (text) list = JSON.parse(text);
+		render();
+	}
+	setTimeout(refresh, document.hidden ? 5000 : 1000);
+}
+refresh();
+</script>
+</body>
+</html>

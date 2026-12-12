@@ -1,0 +1,243 @@
+// Adapt small source-level API renames before javac. Larger alternatives live in src/compat.
+// Every target is compiled and (on 1.21) remapped against its own Minecraft jar.
+def game = project.minecraft_version
+def legacy = game.startsWith('1.')
+def release = legacy ? (game.tokenize('.').size() == 2 ? 0 : game.tokenize('.').last().toInteger()) : 100 + game.tokenize('.')[1].toInteger()
+def variants = ['common']
+if (legacy) variants << 'legacy'
+if (game == '1.21.9') variants << '1.21.9'
+def rules = file('gradle/compat.gradle')
+sourceSets.each { set ->
+    if (!(set.name in ['main', 'gametest', 'test', 'smoke'])) return
+    def roots = [file("src/${set.name}/java")]
+    if (set.name == 'main') variants.each { roots << file("src/compat/$it") }
+    if (set.name == 'test' && release <= 4) roots << file('src/compat/legacyTest')
+    def dest = layout.buildDirectory.dir("generated/compat/$game/${set.name}")
+    def generate = tasks.register("prepare${set.name.capitalize()}Java") {
+        inputs.property('game', game)
+        inputs.files(roots, rules)
+        outputs.dir(dest)
+        doLast {
+            def output = dest.get().asFile
+            output.deleteDir()
+            def files = [:]
+            roots.findAll { it.exists() }.each { root ->
+                root.eachFileRecurse { file ->
+                    if (file.name.endsWith('.java')) files[root.toPath().relativize(file.toPath())] = file
+                }
+            }
+            files.each { path, file ->
+                if (legacy && file.name in ['SpecialBlocks.java', 'PerformanceTest.java']) return
+                def target = new File(output, path.toString())
+                target.parentFile.mkdirs()
+                target.setText(MinecraftApi.adapt(file.getText('UTF-8'), release, file.name), 'UTF-8')
+            }
+        }
+    }
+    set.java.setSrcDirs([generate])
+}
+class MinecraftApi {
+    static String adapt(String s, int v, String name) {
+        // Version numbers 0..11 mean 1.21..1.21.11, 101..104 mean 26.1..26.4.
+        boolean include = true
+        s = s.readLines().findAll { line ->
+            // The default source remains valid Java. Alternate branches in it use block comments.
+            def tag = line.trim().replaceFirst(/^[\/][*\/] /, '').replaceFirst(/ [*][\/]$/, '')
+            if (tag.startsWith('@since ')) { include = v >= tag.substring(7).toInteger(); return false }
+            if (tag.startsWith('@until ')) { include = v <= tag.substring(7).toInteger(); return false }
+            if (tag.startsWith('@only ')) { include = v == tag.substring(6).toInteger(); return false }
+            if (tag == '@else') { include = !include; return false }
+            if (tag == '@end') { include = true; return false }
+            return include
+        }.join('\n') + '\n'
+        if (v == 104) {
+            s = s.replace('LevelRenderEvents.END_MAIN.', 'LevelRenderEvents.AFTER_RENDER_PASS.').replace('(graphics, deltaTracker) ->', 'graphics ->')
+                .replace('(graphics, mouseX, mouseY, delta) ->', 'graphics ->')
+                .replace('GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta)', 'GuiGraphicsExtractor graphics)')
+                .replace('(graphics, mouseX, mouseY, delta)', '(graphics)')
+                .replace('isHoveredOrFocused()', '(isHovered() || isFocused())')
+                .replace('spacer.visible = false;', 'spacer.setVisible(false);')
+                .replace('widget.visible', 'widget.isVisible()')
+                .replace('state.getFluidState().getType().getBucket()', 'net.minecraft.core.registries.BuiltInRegistries.ITEM.getValueOrThrow(state.getFluidState().getType().getBucket())')
+                .replace('target.putBlockBakedQuad(qx, qy, qz, quad, instance);', 'pose.last().pose().translation(qx, qy, qz); target.putBakedQuad(pose.last(), quad, instance);')
+                .replace('BlockQuadOutput output =', 'var pose = new com.mojang.blaze3d.vertex.PoseStack();\n		BlockQuadOutput output =')
+                .replace('layer -> meshes.cutout()', '''(layer, fx, fy, fz, quad, color, brightness, light) -> {
+                                        var target = meshes.cutout();
+                                        for (int vertex = 0; vertex < 4; vertex++) {
+                                            var point = quad.position(vertex);
+                                            long uv = quad.packedUV(vertex);
+                                            target.addVertex(fx + point.x(), fy + point.y(), fz + point.z(), ARGB.scaleRGB(color, brightness),
+                                                net.minecraft.client.model.geom.builders.UVPair.unpackU(uv),
+                                                net.minecraft.client.model.geom.builders.UVPair.unpackV(uv), 0, light, 0, 1, 0);
+                                        }
+                                    }''')
+                .replace('createRenderPass(() -> "Litemini icon", colorView', 'createRenderPass(() -> "Litemini icon", net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH, colorView')
+                .replace('copyTextureToBuffer(texture, buffer, 0, () -> {', 'copyTextureToBuffer(texture, buffer, 0, 0);\n		RenderSystem.queueFencedTask(() -> {')
+                .replace('}, 0);\n		return result;', '});\n		return result;')
+            if (name == 'UiList.java') s = s.replace('int hovered = rowAt(mouseX, mouseY);', 'int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();\n		int hovered = rowAt(mouseX, mouseY);')
+            if (name == 'LiteminiScreen.java') s = s.replace('void addDrawing(', 'private final java.util.List<Renderable> drawings = new java.util.ArrayList<>();\n\n	void addDrawing(')
+                .replace('addRenderableOnly(renderable);', 'drawings.add(renderable);')
+                .replace('protected void init() {','protected void init() {\n		drawings.clear();')
+                .replace('super.extractRenderState(graphics);','super.extractRenderState(graphics);\n		for (Renderable drawing : drawings) drawing.extractRenderState(graphics);')
+        }
+        if (v <= 102) {
+            s = s.replace('pressMouse(1)', 'pressMouse(0)').replace('holdMouseFor(1,', 'holdMouseFor(0,')
+            s = s.replace('rename(rename(tag, "Name", "id"), "Properties", "properties")', 'rename(rename(tag, "id", "Name"), "properties", "Properties")')
+                .replace('com.mojang.renderpearl.api.pipeline.PrimitiveTopology','com.mojang.blaze3d.PrimitiveTopology')
+                .replace('com.mojang.renderpearl.api.commands.', 'com.mojang.blaze3d.systems.')
+                .replace('com.mojang.renderpearl.api.device.', 'com.mojang.blaze3d.systems.')
+                .replace('com.mojang.renderpearl.api.', 'com.mojang.blaze3d.')
+                .replace('InputConstants.Type.KEYBOARD','InputConstants.Type.KEYSYM')
+                .replace('Blaze3D.openUri(', 'net.minecraft.util.Util.getPlatform().openUri(')
+                .replace('Blaze3D.openPath(', 'net.minecraft.util.Util.getPlatform().openPath(')
+                .replaceAll('(?m)^.*(?:import .*SwingAnimation;|SwingAnimation animation =|player.itemUsed\\().*$', '')
+                .replace('player.swing(InteractionHand.MAIN_HAND, animation, false);','player.swing(InteractionHand.MAIN_HAND);')
+                .replaceAll('(?s)\\n		@Override\\n		public VertexConsumer setUv3.*?\\n		}', '')
+        }
+        if (v <= 101) {
+            s = s.replace('.gui.screen()', '.screen').replace('.gui.overlay()', '.getOverlay()').replace('.gui.setScreen(', '.setScreen(')
+                .replace('.gameRenderer.mainCamera()', '.gameRenderer.getMainCamera()')
+                .replace('import net.minecraft.world.entity.EntitySpawnRequest;', '')
+                .replace('new EntitySpawnRequest(EntitySpawnReason.STRUCTURE, false)', 'EntitySpawnReason.STRUCTURE')
+                .replace('import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;', '')
+                .replace('LevelExtractionEvents.', 'LevelRenderEvents.')
+                .replace('minecraft.levelExtractor.', 'minecraft.levelRenderer.')
+                .replace('import com.mojang.blaze3d.PrimitiveTopology;', '')
+                .replace('PrimitiveTopology.QUADS', 'com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS')
+        }
+        if (v == 104 && name == 'Theme.java') {
+            s = s.replace('net.minecraft.client.renderer.RenderPipelines', 'net.minecraft.client.gui.GuiPipeline')
+                .replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
+                .replace('import net.minecraft.client.renderer.texture.DynamicTexture;', 'import net.minecraft.client.renderer.texture.ExternalTextureProvider;\nimport net.minecraft.client.renderer.texture.TextureResources;')
+                .replace('DynamicTexture texture = new DynamicTexture(id::toString, image);', 'var texture = new ExternalTextureProvider(TextureResources.from2dImage(id::toString, image));\n		image.close();')
+                .replace('.register(id, texture)', '.registerProvider(id, texture)')
+        }
+        if (v <= 101) {
+            s = s.replace('collectPerFrameMainThreadGizmos()', 'collectPerFrameGizmos()')
+                .replace('minecraft.gameRenderer.featureRenderDispatcher().renderAllFeatures(nodes);', 'minecraft.gameRenderer.getFeatureRenderDispatcher().renderAllFeatures();\n\t\t\t\tminecraft.renderBuffers().bufferSource().endBatch();')
+                .replace('minecraft.gameRenderer.mainRenderTarget()', 'minecraft.getMainRenderTarget()')
+                .replace('target.getColorTextureView(), Optional.empty()', 'target.getColorTextureView(), java.util.OptionalInt.empty()')
+                .replace('import com.mojang.blaze3d.GpuFormat;', 'import com.mojang.blaze3d.textures.TextureFormat;')
+                .replace('GpuFormat.RGBA8_UNORM', 'TextureFormat.RGBA8').replace('GpuFormat.D32_FLOAT', 'TextureFormat.DEPTH32')
+                .replace('color, new Vector4f(0, 0, 0, 0), depth, 0', 'color, 0, depth, 1')
+                .replace('gameRenderer.lighting()', 'gameRenderer.getLighting()')
+                .replace('\n\t\t\tSubmitNodeStorage nodes = new SubmitNodeStorage();', '\n\t\t\tSubmitNodeStorage nodes = minecraft.gameRenderer.getSubmitNodeStorage();')
+                .replace('GpuBufferSlice.MappedView view = buffer.map(true, false)', 'var view = device.createCommandEncoder().mapBuffer(buffer, true, false)')
+        }
+        if (v <= 101) {
+            s = s.replace('game.getConnection()', 'game.getClientLevel()')
+                .replace('TestDedicatedServerConnection', 'TestServerConnection')
+                .replace('connection.waitForChunksRender()', 'connection.getClientLevel().waitForChunksRender()')
+                .replace('EntityTypes', 'EntityType').replace('minecraft.gui.toastManager()', 'minecraft.getToastManager()')
+                .replace('timer.getStatus() == TimerQuery.Status.NOT_RECORDING', '!timer.isRecording()')
+                .replace('graphics.add(timer.get());', '').replace('timer.endProfile();', 'graphics.add(timer.endProfile().get());')
+                .replace('input.lookAt(new BlockPos(2, -60, 2));', 'context.runOnClient(mc -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(2.5, -59.5, 2.5)));')
+                .replaceAll(/(?:input|context.getInput\(\)).lookAt\(([^,]+), ([^)]+)\);/, '{ float yaw = $1; context.runOnClient(mc -> { mc.player.setYRot(yaw); mc.player.setXRot($2); }); }')
+        }
+        return v <= 11 ? legacy(s, v, name) : s
+    }
+    static String legacy(String s, int v, String name) {
+        if (name.endsWith('Test.java')) s = s.replace('runTest(ClientGameTestContext context) {', 'runTest(ClientGameTestContext context) {\n\t\tcontext.runOnClient(mc -> mc.options.menuBackgroundBlurriness().set(0));')
+        s = s.replace('getClientLevel()', 'getClientWorld()')
+        s = s.replace('import com.mojang.blaze3d.Blaze3D;', '')
+            .replace('keymapping.v1.', 'keybinding.v1.').replace('KeyMappingHelper', 'KeyBindingHelper')
+            .replace('registerKeyMapping', 'registerKeyBinding').replace('GuiGraphicsExtractor','GuiGraphics')
+            .replace('extractWidgetRenderState','renderWidget').replace('extractRenderState','render')
+            .replace('extractBackground','renderBackground').replace('graphics.text(', 'graphics.drawString(')
+            .replace('graphics.fakeItem(', 'graphics.renderFakeItem(')
+            .replace('ContainerInput', 'ClickType').replace('handleClickType(', 'handleInventoryMouseClick(')
+            .replaceAll(/(?s)\.sendOverlayMessage\((.*?)\);/, '.displayClientMessage($1, true);')
+            .replace('ChunkPos.pack(', 'ChunkPos.asLong(')
+        if (v <= 10) s = s.replace('handleCursor(graphics);', '').replace('Identifier', 'ResourceLocation').replace('.identifier()', '.location()')
+            .replace('net.minecraft.util.Util','net.minecraft.Util').replace('RenderTypes.', 'RenderType.')
+            .replace('getMainCamera().position()', 'getMainCamera().getPosition()')
+            .replaceAll(/(?s)\n\t\t@Override\n\t\tpublic VertexConsumer setLineWidth.*?\n\t\t}/, '')
+        if (name == 'Litemini.java') {
+            s = s.replaceAll(/(?m)^import .*?(?:Gizmos|rendering.v1.level.*|rendering.v1.hud.*);$/, '')
+                .replace('private void registerRendering()', '@SuppressWarnings("deprecation")\n\tprivate void registerRendering()')
+                .replace('HologramRenderer.registerPipelines();', '')
+                .replace('HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("tool"), ', 'net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(')
+        }
+        if (name == 'GhostSection.java') s = s.replaceAll(/(?m)^import .*GpuBuffer;/,'')
+        if (name == 'SectionBuild.java') {
+            s = s.replaceAll(/(?m)^import .*\.(BlockQuadOutput|BlockStateModelSet|FluidRenderer|FluidStateModelSet|ModelBlockRenderer|ChunkSectionLayer|BlockColors);$/, '')
+            if (v <= 4) s = s.replace('dispatcher.getBlockModel(wanted).collectParts(random)', 'random')
+        }
+        if (name == 'GhostView.java') s = s.replace('client.renderer.block.BlockAndTintGetter', 'world.level.BlockAndTintGetter')
+            .replace('import net.minecraft.world.level.CardinalLighting;', '')
+            .replace('LevelLightEngine.EMPTY', 'level.getLightEngine()')
+            .replace('CardinalLighting cardinalLighting()', 'float getShade(net.minecraft.core.Direction direction, boolean shade)')
+            .replace('CardinalLighting.DEFAULT', 'level.getShade(direction, shade)')
+        if (name == 'MaterialTracker.java') s = s
+            .replaceAll(/import .*ItemStackTemplate;/, '').replace('ItemStackTemplate inner','ItemStack inner')
+            .replace('countTemplate(counts, inner)', 'count(counts, inner)')
+            .replace('for (ItemStack stack : inventory) {', 'for (int i = 0; i < inventory.getContainerSize(); i++) { ItemStack stack = inventory.getItem(i);')
+        s = s.replace('chunk.getPos().x()', 'chunk.getPos().x').replace('chunk.getPos().z()', 'chunk.getPos().z')
+        if (v <= 8) s = s.replaceAll(/(?m)^import net.minecraft.client.input.*Event;$/, '')
+            .replace('handleCursor(graphics);','')
+            .replace('KeyMapping.Category CATEGORY = KeyMapping.Category.register(Litemini.id("main"))', 'String CATEGORY = "key.category.litemini.main"')
+            .replace('keyPressed(KeyEvent event)', 'keyPressed(int key, int scan, int mods)')
+            .replace('keyPressed(event)', 'keyPressed(key, scan, mods)').replace('.matches(event)', '.matches(key, scan)')
+            .replace('event.isSelection()', '(key == 257 || key == 32 || key == 335)')
+            .replace('event.isDown()', 'key == 264').replace('event.isUp()', 'key == 265')
+            .replace('charTyped(CharacterEvent event)', 'charTyped(char character, int mods)')
+            .replace('event.codepoint()', 'character').replace('charTyped(event)', 'charTyped(character, mods)')
+            .replace('Minecraft.getInstance().hasShiftDown()', 'net.minecraft.client.gui.screens.Screen.hasShiftDown()')
+            .replace('onClick(MouseButtonEvent event, boolean doubleClick)', 'onClick(double mouseX, double mouseY)')
+            .replace('mouseClicked(MouseButtonEvent event, boolean doubleClick)', 'mouseClicked(double mouseX, double mouseY, int button)')
+            .replace('mouseDragged(MouseButtonEvent event,', 'mouseDragged(double mouseX, double mouseY, int button,')
+            .replace('MouseButtonEvent event', 'double mouseX, double mouseY')
+            .replace('event.x()', 'mouseX').replace('event.y()', 'mouseY')
+            .replace('mouseClicked(event, doubleClick)', 'mouseClicked(mouseX, mouseY, button)')
+            .replace('mouseDragged(event, dx, dy)', 'mouseDragged(mouseX, mouseY, button, dx, dy)')
+        if (v <= 8) s = s
+            .replaceAll(/minecraft\.(has(?:Control|Shift|Alt)Down)\(\)/, 'net.minecraft.client.gui.screens.Screen.$1()')
+            .replace('BoundingBox.encapsulating(bounds, box)', 'BoundingBox.encapsulatingBoxes(List.of(bounds, box)).orElseThrow()')
+            .replace('getGameProfile().name()', 'getGameProfile().getName()')
+            .replace('BlockStateProperties.COPPER_GOLEM_POSE,', '')
+        if (v <= 5) s = s.replaceAll(/(?m)^import .*TagValue(?:Input|Output);$/, '')
+            .replaceAll(/try \(ProblemReporter\.ScopedCollector problems = .*?\) \{/, '{')
+            .replace('blockEntity.loadWithComponents(TagValueInput.create(problems, level.registryAccess(), tag))', 'blockEntity.loadWithComponents(tag, level.registryAccess())')
+            .replace('EntityType.create(TagValueInput.create(problems, level.registryAccess(), tag), level,', 'EntityType.create(tag, level,')
+            .replace('TagValueOutput output = TagValueOutput.createWithContext(problems, entity.registryAccess());', 'CompoundTag output = new CompoundTag();')
+            .replace('entity.save(output) ? output.buildResult()', 'entity.save(output) ? output')
+            .replace('graphics.setTooltipForNextFrame(', 'graphics.renderTooltip(')
+            .replace('getCurrentVersion().dataVersion().version()', 'getCurrentVersion().getDataVersion().getVersion()')
+        if (v <= 4) {
+            s = s.replace('entity.snapTo(', 'entity.moveTo(')
+            s = s.replace('Block.UPDATE_SKIP_ALL_SIDEEFFECTS', 'Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS')
+                .replace('BlockStateProperties.FLOWER_AMOUNT,\n\t\tBlockStateProperties.SEGMENT_AMOUNT', 'BlockStateProperties.FLOWER_AMOUNT')
+                .replace('getCompoundOrEmpty(', 'getCompound(').replace('regionsTag.keySet()', 'regionsTag.getAllKeys()')
+                .replaceAll(/getStringOr\(("[^"]+"), ""\)/, 'getString($1)')
+                .replaceAll(/getListOrEmpty\(("[^"]+")\)/, 'getList($1, 10)')
+                .replaceAll(/getIntOr\(("[^"]+"), 0\)/, 'getInt($1)')
+                .replace('root.getIntOr("Version", -1)', 'root.contains("Version", 99) ? root.getInt("Version") : -1')
+                .replace('root.getIntOr("MinecraftDataVersion", OLDEST_DATA_VERSION)', 'root.contains("MinecraftDataVersion", 99) ? root.getInt("MinecraftDataVersion") : OLDEST_DATA_VERSION')
+                .replaceAll(/long\[\] data = tag.getLongArray\("BlockStates"\).orElseThrow\(\(\) -> (.*)\);/, 'if (!tag.contains("BlockStates", 12)) throw $1;\n\t\tlong[] data = tag.getLongArray("BlockStates");')
+                .replace('Vec3 local = saved.read("Pos", Vec3.CODEC).orElse(null);', '''var xyz = saved.getList("Pos", 6);
+                Vec3 local = xyz.size() == 3 ? new Vec3(xyz.getDouble(0), xyz.getDouble(1), xyz.getDouble(2)) : null;''')
+                .replace('saved.read("block_pos", BlockPos.CODEC)', 'LegacyAnchor.read(saved)')
+                .replace('tag.store("block_pos", BlockPos.CODEC, ', 'LegacyAnchor.write(tag, ')
+                .replace('inventory.getNonEquipmentItems()', 'inventory.items')
+                .replace('getInventory().setSelectedSlot(0);', 'getInventory().selected = 0;')
+                .replaceAll(/inventory.setSelectedSlot\((\w+)\);/, 'inventory.selected = $1;')
+                .replace('setTextShadow(false);', '')
+                .replace('CollisionContext.placementContext(', 'CollisionContext.of(')
+        }
+        if (v <= 5) {
+            s = s.replace('setTextShadow(false);', '').replace('int scale = context.computeOnClient', 'double scale = context.computeOnClient')
+            if (name == 'Theme.java') s = s.replace('import net.minecraft.client.renderer.RenderPipelines;', '')
+        }
+        if (v <= 1) s = s.replace('import net.minecraft.util.ARGB;', 'import net.minecraft.util.FastColor.ARGB32;')
+            .replace('.getValue(net.minecraft.resources.ResourceLocation.withDefaultNamespace(', '.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(')
+            .replace('ARGB.', 'ARGB32.').replace('Direction.getApproximateNearest(', 'Direction.getNearest(')
+            .replace('BuiltInRegistries.BLOCK, rename(', 'BuiltInRegistries.BLOCK.asLookup(), rename(')
+            .replace('getMinY()', 'getMinBuildHeight()').replace('level.getMaxY()', '(level.getMaxBuildHeight() - 1)')
+            .replace('player.onGround(), player.horizontalCollision', 'player.onGround()')
+            .replace('state.isSolidRender()', 'state.isSolidRender(player.level(), pos)')
+            .replace('import net.minecraft.world.entity.EntitySpawnReason;', '')
+            .replace('EntityType.create(tag, level, EntitySpawnReason.STRUCTURE)', 'EntityType.create(tag, level)')
+            .replace('entity.snapTo(', 'entity.moveTo(')
+        return s
+    }
+}

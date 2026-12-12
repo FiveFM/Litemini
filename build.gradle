@@ -1,0 +1,125 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+def game = project.minecraft_version
+def targets = new Properties()
+file("gradle/targets.properties").withInputStream { targets.load(it) }
+if (!targets.containsKey(game)) throw new GradleException("Unknown Minecraft version: $game")
+def legacy = game.startsWith("1.")
+def jdk = legacy ? 21 : 25
+def clientTests = !legacy || !(game in ['1.21', '1.21.1', '1.21.2', '1.21.3'])
+apply plugin: legacy ? "net.fabricmc.fabric-loom-remap" : "net.fabricmc.fabric-loom"
+
+base {
+	archivesName = "litemini-fabric-${project.minecraft_version}"
+}
+
+loom {
+	mods {
+		"litemini" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+if (clientTests) fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "litemini-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	if (legacy) {
+		mappings loom.officialMojangMappings()
+		compileOnly "org.jspecify:jspecify:1.0.0"
+	}
+	def mod = legacy ? "modImplementation" : "implementation"
+	add(mod, "net.fabricmc:fabric-loader:${project.loader_version}")
+	add(mod, "net.fabricmc.fabric-api:fabric-api:${targets[game]}")
+
+	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+	testImplementation "org.junit.jupiter:junit-jupiter-params:5.12.2"
+}
+
+processResources {
+	def version = project.version
+	inputs.properties(version: version, minecraft: game, java: jdk)
+	filesMatching("fabric.mod.json") {
+		expand version: version, minecraft: game, java: jdk
+	}
+	filesMatching("litemini.mixins.json") { expand java: jdk, extra: game == '1.21.9' ? '"LevelRendererMixin", ' : '' }
+}
+
+// Pick tests with -Ptests=ToolTest,BrowserTest
+if (clientTests) processGametestResources {
+	def tests = (project.findProperty("tests") ?: "HologramTest,MenuTest,ToolTest,BuildTest,EasyPlaceTest,LayerTest,SeveralTest,ServerTest,BrowserTest").toString()
+	inputs.property "tests", tests
+	filesMatching("fabric.mod.json") {
+		expand "tests": tests.split(",").collect { "\"dev.litemini.test.$it\"" }.join(", ")
+	}
+}
+
+test {
+	useJUnitPlatform()
+	// The game leaves logs and empty folders wherever it starts.
+	workingDir = layout.buildDirectory.dir("run/test").get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = jdk
+	it.options.encoding = 'UTF-8'
+	it.options.compilerArgs.addAll '-Xlint:all,-processing,-serial,-this-escape,-classfile,-try', '-Werror'
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.toVersion(jdk)
+	targetCompatibility = JavaVersion.toVersion(jdk)
+}
+
+jar {
+	from "LICENSE"
+}
+
+// Allow the headless test runner to use Mesa's software Vulkan device on 26.4.
+if (game == '26.4') tasks.named('runClientGameTest') {
+	systemProperty 'renderpearl.vulkan.allowcpudevice', 'true'
+}
+
+// Older Fabric API releases have no client game test entry point.
+if (!clientTests) {
+	sourceSets {
+		smoke {
+			compileClasspath += main.output + main.compileClasspath
+			runtimeClasspath += main.output + main.runtimeClasspath
+		}
+	}
+	loom {
+		mods {
+			"litemini-smoke" { sourceSet sourceSets.smoke }
+		}
+		runs {
+			clientGameTest {
+				client()
+				source sourceSets.smoke
+				runDir "build/run/clientGameTest"
+				vmArg "-Dlitemini.fixture=" + file('src/gametest/resources/Ironworks.litematic').absolutePath
+			}
+		}
+	}
+}
+
+if (game != '26.3') apply from: "gradle/compat.gradle"
+
+tasks.register('compileClientTests') {
+	dependsOn clientTests ? 'compileGametestJava' : 'compileSmokeJava'
+}
+tasks.named('check') { dependsOn 'compileClientTests' }

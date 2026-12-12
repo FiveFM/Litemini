@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "dev.litemini.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"client": [
+		${extra}"BlockItemMixin",
+		"ClientLevelMixin",
+		"MinecraftMixin",
+		"MouseHandlerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

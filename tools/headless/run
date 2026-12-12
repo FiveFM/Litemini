@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Runs a command with an invisible display, software graphics and no sound: tools/headless/run ./gradlew runClientGameTest
+# A real graphics card works too, through VK_DRIVER_FILES, but only for tests that keep the window size: resizing from a
+# game test crashes the NVIDIA driver, with or without this mod.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+display="${LITEMINI_DISPLAY:-:99}"
+image="$(docker build -q "$here")"
+container="$(docker run -d --rm --user "$(id -u):$(id -g)" --ipc host -v /tmp/.X11-unix:/tmp/.X11-unix "$image" "$display")"
+trap 'docker stop "$container" > /dev/null' EXIT
+
+for _ in $(seq 50); do
+	[ -S "/tmp/.X11-unix/X${display#:}" ] && break
+	sleep 0.1
+done
+
+env -u WAYLAND_DISPLAY DISPLAY="$display" SDL_VIDEODRIVER=x11 ALSOFT_DRIVERS=null \
+	VK_DRIVER_FILES="${VK_DRIVER_FILES:-/usr/share/vulkan/icd.d/lvp_icd.json}" "$@"

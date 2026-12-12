@@ -1,0 +1,51 @@
+version: "3"
+
+vars:
+  GRADLE: '{{if eq OS "windows"}}./gradlew.bat{{else}}./gradlew{{end}}'
+  DISPLAY_RUN: '{{if eq OS "linux"}}tools/headless/run {{end}}'
+
+tasks:
+  default:
+    cmds: [task --list]
+    silent: true
+
+  build:
+    desc: Build the mod jar into build/libs (choose a release with MC=1.21.1)
+    cmds: ['{{.GRADLE}} {{if .MC}}-Pminecraft_version={{.MC | shellQuote}}{{end}} assemble']
+
+  build-all:
+    desc: Build and unit-test every release listed in gradle/targets.properties
+    cmds:
+      - |
+        set -e
+        while IFS='=' read -r game api; do
+          case "$game" in
+            [0-9]*) echo "Minecraft $game"; {{.GRADLE}} "-Pminecraft_version=$game" build </dev/null ;;
+          esac
+        done < gradle/targets.properties
+
+  lint:
+    desc: Compile everything and fail on any warning
+    cmds: ['{{.GRADLE}} {{if .MC}}-Pminecraft_version={{.MC | shellQuote}}{{end}} compileJava compileTestJava compileClientTests']
+
+  test:
+    desc: Run the unit tests
+    cmds: ['{{.GRADLE}} {{if .MC}}-Pminecraft_version={{.MC | shellQuote}}{{end}} test']
+
+  gametest:
+    desc: "Run Minecraft tests (Docker on Linux). Pick tests with task gametest -- ToolTest,MenuTest"
+    cmds: ['{{.DISPLAY_RUN}}{{.GRADLE}} {{if .MC}}-Pminecraft_version={{.MC | shellQuote}}{{end}} runClientGameTest {{if .CLI_ARGS}}-Ptests={{.CLI_ARGS | shellQuote}}{{end}}']
+
+  performance:
+    desc: Measure a schematic of millions of blocks on the default release
+    cmds: ["{{.DISPLAY_RUN}}{{.GRADLE}} runClientGameTest -Ptests=PerformanceTest | grep PERFORMANCE"]
+
+  play:
+    desc: Start Minecraft with the mod
+    cmds: ['{{.GRADLE}} {{if .MC}}-Pminecraft_version={{.MC | shellQuote}}{{end}} runClient']
+
+  ci:
+    desc: Build and run all checks for one release
+    cmds:
+      - '{{.GRADLE}} {{if .MC}}-Pminecraft_version={{.MC | shellQuote}}{{end}} build'
+      - task: gametest
